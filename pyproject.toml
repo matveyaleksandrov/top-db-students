@@ -1,0 +1,22 @@
+[project]
+name = "students"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Matvey Aleksandrov", email = "matvey@arlcrow.site" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "asyncpg>=0.32.0",
+    "greenlet>=3.5.6",
+    "nicegui>=4.2.0",
+    "sqlmodel>=0.0.50",
+]
+
+[project.scripts]
+students = "students:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
