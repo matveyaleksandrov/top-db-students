@@ -113,7 +113,9 @@ async def index() -> None:
             tab_add = ui.tab("3. Добавить студента")
             tab_edit = ui.tab("4. Изменить данные")
             tab_delete = ui.tab("5. Удалить студента")
-            tab_exit = ui.tab("6. Выход")
+            tab_analytics = ui.tab("6. Аналитические запросы")
+            tab_reports = ui.tab("7. Отчёты и статистика")
+            tab_exit = ui.tab("8. Выход")
 
         with ui.tab_panels(tabs, value=tab_all).classes("w-full mt-4"):
             with ui.tab_panel(tab_all):
@@ -242,6 +244,72 @@ async def index() -> None:
                 ui.button(
                     "Удалить", icon="delete", color="negative", on_click=do_delete
                 ).classes("mt-2")
+
+            with ui.tab_panel(tab_analytics), ui.card().classes("w-full"):
+                ui.label("Аналитические SQL-запросы").classes("text-lg font-semibold")
+                query_titles = list(db.ANALYTICAL_QUERIES.keys())
+                query_select = ui.select(
+                    options=query_titles,
+                    value=query_titles[0],
+                    label="Выберите запрос",
+                ).classes("w-full max-w-2xl")
+                sql_preview = ui.code(
+                    db.ANALYTICAL_QUERIES[query_titles[0]],
+                    language="sql",
+                ).classes("w-full mt-2")
+
+                async def run_selected_query() -> None:
+                    sql = db.ANALYTICAL_QUERIES[query_select.value]
+                    sql_preview.set_content(sql)
+                    try:
+                        cols, rows = await db.run_select_query(sql)
+                        analytics_table.columns = cols
+                        analytics_table.rows = rows
+                        analytics_table.update()
+                        ui.notify(f"Получено строк: {len(rows)}", type="positive")
+                    except Exception as e:
+                        ui.notify(str(e), type="negative")
+
+                query_select.on_value_change(
+                    lambda e: sql_preview.set_content(db.ANALYTICAL_QUERIES[e.value])
+                )
+                ui.button(
+                    "Выполнить запрос", icon="play_arrow", on_click=run_selected_query
+                ).classes("mt-2")
+
+                analytics_table = ui.table(
+                    columns=[], rows=[], row_key="_row_id"
+                ).classes("w-full mt-4")
+
+            with ui.tab_panel(tab_reports), ui.card().classes("w-full"):
+                ui.label("Отчёты и статистика").classes("text-lg font-semibold")
+                report_titles = list(db.REPORTS.keys())
+                report_select = ui.select(
+                    options=report_titles,
+                    value=report_titles[0],
+                    label="Выберите отчёт",
+                ).classes("w-full max-w-2xl")
+
+                async def run_selected_report() -> None:
+                    sql = db.REPORTS[report_select.value]
+                    try:
+                        cols, rows = await db.run_select_query(sql)
+                        report_table.columns = cols
+                        report_table.rows = rows
+                        report_table.update()
+                        ui.notify("Отчёт сформирован", type="positive")
+                    except Exception as e:
+                        ui.notify(str(e), type="negative")
+
+                ui.button(
+                    "Сформировать отчёт",
+                    icon="assessment",
+                    on_click=run_selected_report,
+                ).classes("mt-2")
+
+                report_table = ui.table(columns=[], rows=[], row_key="_row_id").classes(
+                    "w-full mt-4"
+                )
 
             with ui.tab_panel(tab_exit):
                 with ui.card().classes("max-w-md"):
